@@ -1,3 +1,4 @@
+import { squareRimPoint } from "./arena-collision.js";
 import { crossingPosts } from "./arena-structures.js";
 import { setWaterSky, waterSkyShader } from "./water-reflection.js";
 import * as T from "three";
@@ -67,7 +68,7 @@ export function paintDistrictDeck(g, s, id, rng) {
     g.fillRect(x,z,rng()*.24+.025,.04+rng()*.055);
   }
   g.strokeStyle=wind?"#d3994f":"#eac171";g.lineWidth=.39;g.setLineDash([1.8,.44]);
-  g.beginPath();g.arc(0,0,r-1.35,0,TAU);g.stroke();g.setLineDash([]);
+  g.strokeRect(1.35-r,1.35-r,2*r-2.7,2*r-2.7);g.setLineDash([]);
 }
 
 // Painted corrugations, louvres and inspection plates occupy the box faces, not overlapping decals.
@@ -103,9 +104,9 @@ export function serviceSkin(wind) {
 export function districtCover(k, id, entry, index) {
   const {put,box}=k, [x,z,w,d,h,kind]=entry, wind=id==="cloud_harvest";
   if (!wind && index<2) {
-    const Z=z+Math.sign(-z)*(d/2+.12);
-    k.box("#334a58",x,h-.25,Z,1.55,.34,.34);
-    k.put("lamp","#ffd285",x,h-.3,Z+Math.sign(-z)*.14,1.32,.18,.18);
+    const side=Math.sign(-z), Z=z+side*(d/2+.03);
+    k.box("#334a58",x,h-.25,Z,1.55,.34,.13);
+    k.put("lamp","#ffd285",x,h-.3,Z+side*.086,1.32,.18,.055);
   }
   if (kind === "garden") {
     // The planted windbreak sits on a solid plinth. Only soft groundcover rises above it.
@@ -136,8 +137,8 @@ export function districtCover(k, id, entry, index) {
   put("box",wind?"#c4cfc1":"#83959e",x,h-cap/2,z,w+.024,cap,d+.024);
   for(const side of [-1,1]){
     for(const end of [-1,1]) {
-      box(frame,x+side*(w/2-.11),h*.49,z+end*(d/2-.1),.25,h*.97,.24);
-      box(trim,x+side*(w/2-.11),h*.81,z+end*(d/2-.1),.29,.14,.28);
+      box(frame,x+side*(w/2-.11),(h-cap)*.5,z+end*(d/2-.1),.29,h-cap,.30);
+      box(trim,x+side*(w/2-.11),h*.81,z+end*(d/2-.1),.35,.14,.36);
     }
     if(station){
       box(frame,x,h*.68,z+side*d/2,w*.75,.15,.20);
@@ -146,7 +147,7 @@ export function districtCover(k, id, entry, index) {
   }
   // Roof seams are inset in plan and thin enough to step across.
   for(const side of [-1,1])
-    box(frame,x+side*w*.415,h+.023,z,.12,.046,d*.83);
+    box(frame,x+side*w*.415,h+.032,z,.12,.064,d*.83);
 }
 
 export function localFrame(k, x, z, yaw) {
@@ -207,7 +208,7 @@ function windFarm(view,k,r) {
   geos.bluff=bluffGeometry();
   const turbines=[];
   for(const [i,a] of [.04,.53,1.38,2.53,3.22,4.16,5.01,5.65].entries()){
-    const rr=r+(i%3)*7+15,x=Math.cos(a)*rr,z=Math.sin(a)*rr;
+    const [x,z]=squareRimPoint(r+(i%3)*7+15,a);
     const h=[24,16,21,29][i%4],yaw=a+.79;
     put("bluff","#ffffff",x,-1.8,z,12+i%3,18+(i%3)*5,11,0,-a);
     put("drum","#677d7d",x,-1.4,z,2.15,.9,2.15);
@@ -249,7 +250,7 @@ function windFarm(view,k,r) {
   }
   // Sheltered alpine ridges give the service road a green horizon between the turbines.
   for (const [a,width] of [[.29,14],[1.76,21],[2.88,14],[3.7,17],[4.68,15],[5.92,19]]) {
-    const x=Math.cos(a)*(r+22),z=Math.sin(a)*(r+22);
+    const [x,z]=squareRimPoint(r+22,a);
     put("bluff","#efedce",x,-1.7,z,width,19,width*.69,0,-a);
     for (let i=-3;i<=3;i++) {
       const X=x+Math.cos(a+1.57)*i*width*.16,Z=z+Math.sin(a+1.57)*i*width*.16;
@@ -267,7 +268,7 @@ function windFarm(view,k,r) {
     put("lamp","#ebedd4",x,.062,z,.40,.021,.15);
   }
   for(let i=0;i<32;i++){
-    const a=TAU*i/32,x=(r+.4)*Math.cos(a),z=(r+.4)*Math.sin(a);
+    const a=TAU*i/32,[x,z]=squareRimPoint(r+.4,a);
     box("#5c777c",x,-1.1,z,1.3,2.1,.9,0,-a);
     put("lamp","#a7dbd9",x,-.45,z,1.32,.16,.92,0,-a);
   }
@@ -350,7 +351,7 @@ function polarHarbor(view,k,r,stage) {
   }
   // A ferry terminal and its lit windows give the edge of the map a human scale.
   for(const a of [-.82,2.47]){
-    const x=(r+22)*Math.cos(a),z=(r+22)*Math.sin(a),f=localFrame(k,x,z,-Math.PI/2-a);
+    const [x,z]=squareRimPoint(r+22,a),f=localFrame(k,x,z,-Math.PI/2-a);
     f.box("#687689",0,3,0,27,10,12);f.box("#43576b",0,8.2,0,29,.65,13);
     for(let i=-4;i<=4;i++){
       f.box("#344a61",i*2.75,5.35,6.04,2.28,2.3,.15);
